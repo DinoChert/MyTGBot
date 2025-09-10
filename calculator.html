@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .calculator {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .display {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: right;
+            font-size: 2em;
+            min-height: 80px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 20px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .operator {
+            background: #ff6b6b;
+            color: white;
+        }
+        
+        .equals {
+            background: #4ecdc4;
+            color: white;
+            grid-column: span 2;
+        }
+        
+        .clear {
+            background: #ffd166;
+            color: #333;
+        }
+        
+        .send {
+            background: #06d6a0;
+            color: white;
+            grid-column: span 2;
+        }
+        
+        .vip-badge {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #333;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="vip-badge" id="vipStatus">
+            🔓 Обычный аккаунт
+        </div>
+        
+        <div class="display" id="display">0</div>
+        
+        <div class="buttons">
+            <button class="clear" onclick="clearDisplay()">C</button>
+            <button onclick="appendToDisplay('(')">(</button>
+            <button onclick="appendToDisplay(')')">)</button>
+            <button class="operator" onclick="appendToDisplay('/')">/</button>
+            
+            <button onclick="appendToDisplay('7')">7</button>
+            <button onclick="appendToDisplay('8')">8</button>
+            <button onclick="appendToDisplay('9')">9</button>
+            <button class="operator" onclick="appendToDisplay('*')">×</button>
+            
+            <button onclick="appendToDisplay('4')">4</button>
+            <button onclick="appendToDisplay('5')">5</button>
+            <button onclick="appendToDisplay('6')">6</button>
+            <button class="operator" onclick="appendToDisplay('-')">-</button>
+            
+            <button onclick="appendToDisplay('1')">1</button>
+            <button onclick="appendToDisplay('2')">2</button>
+            <button onclick="appendToDisplay('3')">3</button>
+            <button class="operator" onclick="appendToDisplay('+')">+</button>
+            
+            <button onclick="appendToDisplay('0')">0</button>
+            <button onclick="appendToDisplay('.')">.</button>
+            <button class="equals" onclick="calculate()">=</button>
+            <button class="send" onclick="sendResult()">📤 Отправить</button>
+        </div>
+    </div>
+
+    <script>
+        let currentInput = '0';
+        const display = document.getElementById('display');
+        const vipStatus = document.getElementById('vipStatus');
+        
+        // Инициализация Telegram WebApp
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.MainButton.hide();
+        
+        function appendToDisplay(value) {
+            if (currentInput === '0' && value !== '.') {
+                currentInput = value;
+            } else {
+                currentInput += value;
+            }
+            display.textContent = currentInput;
+        }
+        
+        function clearDisplay() {
+            currentInput = '0';
+            display.textContent = currentInput;
+        }
+        
+        function calculate() {
+            try {
+                currentInput = eval(currentInput).toString();
+                display.textContent = currentInput;
+            } catch (error) {
+                display.textContent = 'Ошибка';
+                setTimeout(() => {
+                    clearDisplay();
+                }, 1000);
+            }
+        }
+        
+        function sendResult() {
+            try {
+                const result = eval(currentInput);
+                
+                tg.sendData(JSON.stringify({
+                    type: 'calculation',
+                    expression: currentInput,
+                    result: result
+                }));
+                
+                tg.showPopup({
+                    title: "Успешно!",
+                    message: "Результат отправлен в чат",
+                    buttons: [{type: "ok"}]
+                });
+                
+            } catch (error) {
+                tg.showPopup({
+                    title: "Ошибка",
+                    message: "Невозможно вычислить выражение",
+                    buttons: [{type: "ok"}]
+                });
+            }
+        }
+        
+        // Проверка VIP статуса (заглушка)
+        function checkVIPStatus() {
+            // В реальном приложении здесь был бы запрос к боту
+            const isVIP = Math.random() > 0.5; // Пример
+            
+            if (isVIP) {
+                vipStatus.textContent = "⭐ VIP АККАУНТ";
+                vipStatus.style.background = "linear-gradient(135deg, #ffd700, #ffed4e)";
+            }
+        }
+        
+        // Проверяем статус при загрузке
+        checkVIPStatus();
+    </script>
+</body>
+</html>
